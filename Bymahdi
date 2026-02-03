@@ -1,5 +1,5 @@
--- Teleport + Auto-Respawn (Always On) + Auto-Die Below 99% + Inventory Check
--- Works in Crimnality | Xeno Safe | No Dependencies
+-- Upgraded Teleport + Auto-Respawn + Inf Stamina Helper
+-- Made by mahdi | Xeno Safe | Non-Case-Sensitive
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -30,7 +30,7 @@ spawn(function()
 	end
 end)
 
--- ===== AUTO-RESPAWN (ALWAYS ON - NO CONDITIONS) =====
+-- ===== ALWAYS-ON AUTO-RESPAWN =====
 spawn(function()
 	while true do
 		wait(1)
@@ -44,176 +44,178 @@ spawn(function()
 				end)
 				wait(2.5)
 			end
-		else
-			warn("Auto-respawn: DeathRespawn not found. Retrying...")
 		end
 	end
 end)
 
--- ===== GUI =====
+-- ===== EQUIP TOOL LOOP (ONLY WHEN TELEPORT IS ON) =====
+local equipLoopRunning = false
+local equipLoopThread = nil
+
+local function startEquipLoop()
+	if equipLoopRunning then return end
+	equipLoopRunning = true
+
+	equipLoopThread = spawn(function()
+		while equipLoopRunning do
+			wait(0.1)
+			if Character and Humanoid and Humanoid.Health > 0 then
+				-- Unequip first to reset
+				local currentTool = Character:FindFirstChildOfClass("Tool")
+				if currentTool then
+					Humanoid:UnequipTools()
+				end
+
+				-- Find and equip first tool
+				local tool = Player.Backpack:FindFirstChildOfClass("Tool")
+				if not tool and Character then
+					tool = Character:FindFirstChildOfClass("Tool")
+				end
+				if tool then
+					tool.Parent = Character
+					Humanoid:EquipTool(tool)
+				end
+			end
+		end
+	end)
+end
+
+local function stopEquipLoop()
+	equipLoopRunning = false
+	if equipLoopThread then
+		equipLoopThread = nil
+	end
+end
+
+-- ===== GUI (TOP-RIGHT, CLEAN) =====
 local ScreenGui = Instance.new("ScreenGui")
 ScreenGui.ResetOnSpawn = false
 ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 ScreenGui.Parent = Player:WaitForChild("PlayerGui")
 
 local MainFrame = Instance.new("Frame")
-MainFrame.Size = UDim2.new(0, 220, 0, 140)
-MainFrame.Position = UDim2.new(0.5, -110, 0.5, -70)
-MainFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
+MainFrame.Size = UDim2.new(0, 180, 0, 100)
+MainFrame.Position = UDim2.new(1, -190, 0, 10) -- Top-right
+MainFrame.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
 MainFrame.BorderSizePixel = 0
 MainFrame.Active = true
 MainFrame.Draggable = true
 MainFrame.Parent = ScreenGui
 
-local TitleBar = Instance.new("TextLabel")
-TitleBar.Size = UDim2.new(1, 0, 0, 25)
-TitleBar.BackgroundTransparency = 1
-TitleBar.Text = "Teleport Tool"
-TitleBar.TextColor3 = Color3.fromRGB(255, 255, 255)
-TitleBar.Font = Enum.Font.SourceSansBold
-TitleBar.TextScaled = true
-TitleBar.Parent = MainFrame
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, 0, 0, 20)
+Title.BackgroundTransparency = 1
+Title.Text = "Teleport Tool"
+Title.TextColor3 = Color3.fromRGB(220, 220, 220)
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 14
+Title.Parent = MainFrame
 
-local ToggleGuiButton = Instance.new("TextButton")
-ToggleGuiButton.Size = UDim2.new(0, 20, 0, 20)
-ToggleGuiButton.Position = UDim2.new(1, -25, 0, 2)
-ToggleGuiButton.Text = "–"
-ToggleGuiButton.BackgroundColor3 = Color3.fromRGB(60, 60, 80)
-ToggleGuiButton.TextColor3 = Color3.fromRGB(255, 255, 255)
-ToggleGuiButton.Font = Enum.Font.SourceSansBold
-ToggleGuiButton.AutoButtonColor = false
-ToggleGuiButton.Parent = MainFrame
+local Credit = Instance.new("TextLabel")
+Credit.Size = UDim2.new(1, 0, 0, 16)
+Credit.Position = UDim2.new(0, 0, 0, 18)
+Credit.BackgroundTransparency = 1
+Credit.Text = "made by mahdi"
+Credit.TextColor3 = Color3.fromRGB(150, 150, 180)
+Credit.Font = Enum.Font.Gotham
+Credit.TextSize = 12
+Credit.Parent = MainFrame
 
-local NameLabel = Instance.new("TextLabel")
-NameLabel.Size = UDim2.new(1, 0, 0, 20)
-NameLabel.Position = UDim2.new(0, 0, 0, 30)
-NameLabel.BackgroundTransparency = 1
-NameLabel.Text = "Player Name:"
-NameLabel.TextColor3 = Color3.fromRGB(220, 220, 220)
-NameLabel.Font = Enum.Font.SourceSans
-NameLabel.Parent = MainFrame
-
+-- ✅ FIXED TEXTBOX: No more "TextBox"!
 local NameBox = Instance.new("TextBox")
-NameBox.Size = UDim2.new(1, -10, 0, 25)
-NameBox.Position = UDim2.new(0, 5, 0, 52)
-NameBox.BackgroundColor3 = Color3.fromRGB(50, 50, 60)
-NameBox.TextColor3 = Color3.fromRGB(255, 255, 255)
-NameBox.Font = Enum.Font.SourceSans
-NameBox.Text = ""
+NameBox.Size = UDim2.new(1, -10, 0, 24)
+NameBox.Position = UDim2.new(0, 5, 0, 40)
+NameBox.BackgroundColor3 = Color3.fromRGB(45, 45, 55)
+NameBox.TextColor3 = Color3.fromRGB(240, 240, 240)
+NameBox.Font = Enum.Font.Gotham
+NameBox.PlaceholderText = "Player name"  -- Gray hint
+NameBox.Text = ""  -- 🚫 NO "TextBox"!
 NameBox.ClearTextOnFocus = false
-NameBox.PlaceholderText = "Enter username"
 NameBox.Parent = MainFrame
 
-local TeleportToggle = Instance.new("TextButton")
-TeleportToggle.Size = UDim2.new(1, -10, 0, 30)
-TeleportToggle.Position = UDim2.new(0, 5, 0, 85)
-TeleportToggle.BackgroundColor3 = Color3.fromRGB(180, 60, 60)
-TeleportToggle.TextColor3 = Color3.fromRGB(255, 255, 255)
-TeleportToggle.Font = Enum.Font.SourceSansBold
-TeleportToggle.Text = "TELEPORT MODE: OFF"
-TeleportToggle.AutoButtonColor = false
-TeleportToggle.Parent = MainFrame
+local ToggleBtn = Instance.new("TextButton")
+ToggleBtn.Size = UDim2.new(1, -10, 0, 26)
+ToggleBtn.Position = UDim2.new(0, 5, 0, 70)
+ToggleBtn.BackgroundColor3 = Color3.fromRGB(180, 60, 60)
+ToggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+ToggleBtn.Font = Enum.Font.GothamBold
+ToggleBtn.Text = "TELEPORT: OFF"
+ToggleBtn.AutoButtonColor = false
+ToggleBtn.Parent = MainFrame
 
-local ErrorLabel = Instance.new("TextLabel")
-ErrorLabel.Size = UDim2.new(1, 0, 0, 20)
-ErrorLabel.Position = UDim2.new(0, 0, 0, 120)
-ErrorLabel.BackgroundTransparency = 1
-ErrorLabel.Text = ""
-ErrorLabel.TextColor3 = Color3.fromRGB(255, 80, 80)
-ErrorLabel.Font = Enum.Font.SourceSans
-ErrorLabel.TextScaled = true
-ErrorLabel.Parent = MainFrame
+-- Corner & Stroke
+Instance.new("UICorner", MainFrame).CornerRadius = UDim.new(0, 6)
+Instance.new("UIStroke", MainFrame).Color = Color3.fromRGB(60, 60, 80)
 
 -- ===== LOGIC =====
 local teleportEnabled = false
-local guiVisible = true
+local targetPlayerName = ""
 
-ToggleGuiButton.MouseButton1Click:Connect(function()
-	guiVisible = not guiVisible
-	MainFrame.Visible = guiVisible
-	ToggleGuiButton.Text = guiVisible and "–" or "+"
-end)
-
-local function updateToggleState()
+local function updateToggle()
 	if teleportEnabled then
-		TeleportToggle.Text = "TELEPORT MODE: ON"
-		TeleportToggle.BackgroundColor3 = Color3.fromRGB(60, 180, 75)
+		ToggleBtn.Text = "TELEPORT: ON"
+		ToggleBtn.BackgroundColor3 = Color3.fromRGB(60, 180, 75)
 	else
-		TeleportToggle.Text = "TELEPORT MODE: OFF"
-		TeleportToggle.BackgroundColor3 = Color3.fromRGB(180, 60, 60)
+		ToggleBtn.Text = "TELEPORT: OFF"
+		ToggleBtn.BackgroundColor3 = Color3.fromRGB(180, 60, 60)
 	end
 end
 
-TeleportToggle.MouseButton1Click:Connect(function()
+ToggleBtn.MouseButton1Click:Connect(function()
 	teleportEnabled = not teleportEnabled
-	updateToggleState()
-	ErrorLabel.Text = ""
+	updateToggle()
+	targetPlayerName = NameBox.Text:match("^%s*(.-)%s*$") or ""
+	if teleportEnabled then
+		startEquipLoop()
+	else
+		stopEquipLoop()
+	end
 end)
 
--- Inventory check with 1.5s delay
-local function handleInventoryAfterDelay()
-	spawn(function()
-		wait(1.5)
+NameBox.FocusLost:Connect(function()
+	targetPlayerName = NameBox.Text:match("^%s*(.-)%s*$") or ""
+end)
 
-		local hasTool = false
-
-		if Player:FindFirstChild("Backpack") then
-			for _, item in ipairs(Player.Backpack:GetChildren()) do
-				if item:IsA("Tool") then
-					hasTool = true
-					item.Parent = Character
-					if Humanoid then
-						Humanoid:EquipTool(item)
-					end
-					break
-				end
-			end
-		end
-
-		if not hasTool and Character then
-			for _, item in ipairs(Character:GetChildren()) do
-				if item:IsA("Tool") then
-					hasTool = true
-					break
-				end
-			end
-		end
-
-		if not hasTool then
-			if Humanoid and Humanoid.Health > 0 then
-				Humanoid.Health = 0
-			end
-		end
-	end)
-end
-
--- Main teleport loop
+-- ===== TELEPORT LOOP (0.01s) =====
 spawn(function()
 	while true do
-		if teleportEnabled then
-			local targetName = NameBox.Text:match("^%s*(.-)%s*$")
-			if targetName == "" then
-				teleportEnabled = false
-				updateToggleState()
-				ErrorLabel.Text = "Enter a name first!"
-			else
-				local target = Players:FindFirstChild(targetName)
-				if target and target.Character and target.Character:FindFirstChild("HumanoidRootPart") then
-					local hrp = target.Character.HumanoidRootPart
-					local spawnPos = hrp.Position + (hrp.CFrame.LookVector * 2) + Vector3.new(0, 2, 0)
-					HumanoidRootPart.CFrame = CFrame.new(spawnPos)
-
-					handleInventoryAfterDelay()
-					ErrorLabel.Text = ""
-				else
-					teleportEnabled = false
-					updateToggleState()
-					ErrorLabel.Text = "wrong name, try again"
+		if teleportEnabled and targetPlayerName ~= "" then
+			-- NON-CASE-SENSITIVE PLAYER SEARCH
+			local target = nil
+			for _, plr in ipairs(Players:GetPlayers()) do
+				if string.lower(plr.Name) == string.lower(targetPlayerName) then
+					target = plr
+					break
 				end
 			end
+
+			if target and target.Character and target.Character:FindFirstChild("HumanoidRootPart") then
+				local hrp = target.Character.HumanoidRootPart
+				local spawnPos = hrp.Position + (hrp.CFrame.LookVector * 2) + Vector3.new(0, 2, 0)
+				HumanoidRootPart.CFrame = CFrame.new(spawnPos)
+			else
+				-- Optional: flash error briefly
+				ToggleBtn.Text = "NOT FOUND"
+				wait(0.5)
+				updateToggle()
+			end
 		end
-		wait(1)
+		wait(0.01) -- Ultra-fast teleport
 	end
 end)
 
-updateToggleState()
+-- Handle respawn (re-enable equip loop if needed)
+Player.CharacterAdded:Connect(function(char)
+	Character = char
+	HumanoidRootPart = char:WaitForChild("HumanoidRootPart")
+	Humanoid = char:FindFirstChildOfClass("Humanoid") or char:WaitForChild("Humanoid")
+
+	if teleportEnabled then
+		stopEquipLoop()
+		wait(0.5)
+		startEquipLoop()
+	end
+end)
+
+updateToggle()
+print("✅ Upgraded Teleport Loaded — made by mahdi")
