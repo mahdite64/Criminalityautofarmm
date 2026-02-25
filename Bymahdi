@@ -33,7 +33,7 @@ end)
 -- ===== ALWAYS-ON AUTO-RESPAWN =====
 spawn(function()
 	while true do
-		wait(1)
+		wait(0.5)
 		local deathRespawnEvent = ReplicatedStorage:FindFirstChild("Events") and ReplicatedStorage.Events:FindFirstChild("DeathRespawn")
 		if deathRespawnEvent then
 			local char = Player.Character
@@ -42,7 +42,7 @@ spawn(function()
 				pcall(function()
 					deathRespawnEvent:InvokeServer("KMG4R904")
 				end)
-				wait(2.5)
+				wait(0.3)
 			end
 		end
 	end
